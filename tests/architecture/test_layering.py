@@ -16,6 +16,7 @@ LAYER = {
     "utils": 0, "constants": 0, "exceptions": 0,
     "core": 1,
     "analysis": 2, "symmetry": 2, "io": 2, "electronic_structure": 2, "config": 2,
+    "visualize": 2,
     "transformation": 3, "builders": 3, "storage": 3,
     "calculator": 4,
     "ai": 5, "plugins": 5, "__init__": 5,
@@ -23,6 +24,7 @@ LAYER = {
 # Same-layer imports that are allowed (no cycles between these pairs).
 SAME_LAYER_OK = {
     ("io", "electronic_structure"), ("symmetry", "analysis"), ("analysis", "symmetry"),
+    ("visualize", "analysis"),
     ("builders", "transformation"), ("builders", "storage"),
     ("__init__", "plugins"),
 }

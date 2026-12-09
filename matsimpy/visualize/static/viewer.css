@@ -1,0 +1,12 @@
+html, body { margin: 0; height: 100%; font: 13px system-ui, sans-serif; color: #1c343c; background: #fff; }
+.msp-root { display: flex; flex-direction: column; height: 100%; }
+.msp-toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 4px; }
+.msp-toolbar button { padding: 2px 8px; }
+.msp-toolbar label { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; }
+.msp-view { position: relative; flex: 1; min-height: 200px; overflow: hidden; }
+.msp-view canvas { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; }
+.msp-labels { position: absolute; inset: 0; pointer-events: none; }
+.msp-labels b, .msp-labels span { position: absolute; font-size: 12px; }
+.msp-labels b { color: #56717a; }
+.msp-legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 6px; }
+.msp-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1px solid #8a9aa0; margin-right: 4px; vertical-align: -1px; }

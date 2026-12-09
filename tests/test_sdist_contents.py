@@ -23,6 +23,11 @@ REQUIRED = [
     "matsimpy/calculator/vasp/MPRelaxSet.yaml",
     "matsimpy/calculator/vasp/vasp_potcar_stats.json",
     "matsimpy/calculator/vasp/vdW_parameters.yaml",
+    "matsimpy/visualize/static/viewer.js",
+    "matsimpy/visualize/static/viewer.css",
+    "matsimpy/visualize/static/vendor/three.min.js",
+    "matsimpy/visualize/static/vendor/OrbitControls.js",
+    "matsimpy/visualize/static/vendor/THREE-LICENSE.txt",
 ]
 
 

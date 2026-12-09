@@ -118,6 +118,8 @@ packages = { find = {} }
 "matsimpy.calculator.lammps" = ["*.yaml", "templates/*"]
 # Packaged agent skills (SKILL.md, resources, tools.py)
 "matsimpy.ai" = ["builtin_skills/*/*", "builtin_skills/*/*/*"]
+# Web viewer: the viewer script and stylesheet, and the bundled three.js (MIT)
+"matsimpy.visualize" = ["static/*.js", "static/*.css", "static/vendor/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
