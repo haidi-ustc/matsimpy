@@ -586,7 +586,7 @@ The full guide, including adding tools, writing Skills and configuring MCP serve
 [docs/ai.md](docs/ai.md).
 
 ```bash
-export DEEPSEEK_API_KEY="sk-..."
+matsimpy-ai config --ask                      # store the provider API key (or export DEEPSEEK_API_KEY)
 matsimpy-ai                                   # interactive; /help lists the commands
 matsimpy-ai -c "build rocksalt NaCl with a=5.64 angstrom and save it as nacl.cif"
 matsimpy-ai -r last -c "now make a 2x2x2 supercell and save it"   # continue that session

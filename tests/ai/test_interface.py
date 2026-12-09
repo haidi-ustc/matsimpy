@@ -86,6 +86,37 @@ def test_deepseek_provider_request(post, monkeypatch):
     assert sent[0]["headers"]["Authorization"] == "Bearer key"
 
 
+def test_provider_settings_come_from_config_yaml_before_the_environment(monkeypatch, tmp_path):
+    from matsimpy.config import ConfigManager
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Windows
+    for variable in ("DEEPSEEK_API_KEY", "MATSIMPY_AI_MODEL", "MATSIMPY_AI_BASE_URL", "MATSIMPY_AI_EFFORT"):
+        monkeypatch.delenv(variable, raising=False)
+    with pytest.raises(ValueError, match="DEEPSEEK_API_KEY"):
+        DeepSeekProvider()
+
+    config = ConfigManager()
+    config.set("ai.provider.api_key", "sk-from-file")
+    config.set("ai.provider.model", "deepseek-flash")
+    config.set("ai.provider.base_url", "https://file.example/v1")
+    config.set("ai.provider.reasoning_effort", "low")
+    config.save()
+    provider = DeepSeekProvider()
+    assert provider.endpoint == "https://file.example/v1/chat/completions"
+    assert (provider.api_key, provider.model, provider.reasoning_effort) == ("sk-from-file", "deepseek-flash", "low")
+
+    # the stored value wins over the environment; an argument wins over both
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-from-env")
+    assert DeepSeekProvider().api_key == "sk-from-file"
+    assert DeepSeekProvider("sk-argument").api_key == "sk-argument"
+    # a setting the file lacks still comes from its environment variable
+    monkeypatch.setenv("MATSIMPY_AI_EFFORT", "max")
+    config.set("ai.provider.reasoning_effort", None)
+    config.save()
+    assert DeepSeekProvider().reasoning_effort == "max"
+
+
 @pytest.mark.parametrize("effort, fields", [
     ("low", {"reasoning_effort": "low"}),
     ("max", {"reasoning_effort": "max"}),
@@ -323,6 +354,47 @@ def test_cli(tmp_path, monkeypatch, scripted):
     monkeypatch.setattr(cli, "build_agent", failing)
     failed = runner.invoke(cli.app, ["-c", "do it", "--raw"])
     assert failed.exit_code == 1 and "provider down" in failed.output
+
+
+def test_cli_config_shows_and_stores_the_provider_settings(tmp_path, monkeypatch):
+    import stat
+
+    import yaml
+
+    from matsimpy.ai import cli
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Windows
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    runner = typer_testing.CliRunner()
+    config_file = tmp_path / ".matsimpy" / "config.yaml"
+
+    shown = runner.invoke(cli.app, ["config"])
+    assert shown.exit_code == 0, shown.output
+    assert "ai.provider.api_key" in shown.output and "(not set)" in shown.output
+
+    saved = runner.invoke(cli.app, ["config", "--api-key", "sk-secret-1234"])
+    assert saved.exit_code == 0, saved.output
+    assert "Saved ai.provider.api_key" in saved.output
+    assert "...1234" in saved.output and "sk-secret-1234" not in saved.output  # the key is masked
+    assert yaml.safe_load(config_file.read_text())["ai"]["provider"]["api_key"] == "sk-secret-1234"
+    assert stat.S_IMODE(config_file.stat().st_mode) == 0o600
+
+    asked = runner.invoke(cli.app, ["config", "--ask"], input="sk-asked-9876\nsk-asked-9876\n")
+    assert asked.exit_code == 0, asked.output
+    assert yaml.safe_load(config_file.read_text())["ai"]["provider"]["api_key"] == "sk-asked-9876"
+
+    tuned = runner.invoke(cli.app, ["config", "--model", "deepseek-flash", "--effort", "low"])
+    assert tuned.exit_code == 0, tuned.output
+    stored = yaml.safe_load(config_file.read_text())["ai"]["provider"]
+    assert stored["model"] == "deepseek-flash" and stored["reasoning_effort"] == "low"
+
+    removed = runner.invoke(cli.app, ["config", "--unset-api-key"])
+    assert removed.exit_code == 0 and "(not set)" in removed.output
+    assert yaml.safe_load(config_file.read_text())["ai"]["provider"]["api_key"] is None
+
+    assert runner.invoke(cli.app, ["config", "--effort", "medium"]).exit_code == 2
+    assert runner.invoke(cli.app, ["config", "--api-key", "sk-x", "--ask"]).exit_code == 2
 
 
 def test_cli_mcp_serve_is_a_working_server(tmp_path):

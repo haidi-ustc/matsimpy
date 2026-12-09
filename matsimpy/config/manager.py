@@ -5,6 +5,7 @@ Handles loading, saving, and accessing global configuration.
 """
 
 import copy
+import os
 import yaml
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -96,18 +97,26 @@ class ConfigManager:
         self._config = merge_configs(load_env_overrides(), copy.deepcopy(self._file_config))
 
     def _save_config(self) -> None:
-        """Save the persistable configuration (without env overrides) to file."""
+        """Save the persistable configuration (without env overrides) to file.
+
+        The file may hold a provider API key (``ai.provider.api_key``), so it is
+        created and left owner-readable only (mode 600).
+        """
         # Create config directory if it doesn't exist
         self.config_dir.mkdir(parents=True, exist_ok=True)
 
         # Save to file
+        umask = os.umask(0o077)  # do not create the file readable by others
         try:
             with open(self.config_file, "w") as f:
                 yaml.dump(self._file_config, f, default_flow_style=False, sort_keys=False)
+            os.chmod(self.config_file, 0o600)  # tighten a file written by an older version
         except Exception as e:
             import warnings
 
             warnings.warn(f"Failed to save config file {self.config_file}: {e}")
+        finally:
+            os.umask(umask)
 
     def get(self, key_path: str, default: Any = None) -> Any:
         """

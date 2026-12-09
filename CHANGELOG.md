@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `matsimpy-ai config` shows the agent's provider settings and where each one comes from,
+  and stores them in `ai.provider` of `~/.matsimpy/config.yaml`:
+  `--api-key sk-...` or `--ask` (hidden input) sets the key, `--unset-api-key` removes
+  it, `--model`, `--base-url` and `--effort` set the rest.
+- `DeepSeekProvider`, `matsimpy-ai doctor` and the DeepSeek tools (`web_search`,
+  `fetch_url`, `ocr_document`, `describe_image`) read the key, model, base URL and
+  reasoning effort from `config.yaml` when they are not given on the command line.
+  Order: argument, then `config.yaml`, then `$DEEPSEEK_API_KEY` / `$MATSIMPY_AI_MODEL` /
+  `$MATSIMPY_AI_BASE_URL` / `$MATSIMPY_AI_EFFORT`, then the built-in default.
+
+### Security
+- `ConfigManager` writes `config.yaml` with mode 600 (it can hold a provider API key) and
+  tightens a file written by an older version that is readable by group or others.
+
 ## 0.12.0 — 2026-11-26
 
 ### Packaging

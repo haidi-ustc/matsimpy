@@ -1,18 +1,20 @@
-"""Live DeepSeek checks of tool selection and execution (skipped without DEEPSEEK_API_KEY).
+"""Live DeepSeek checks of tool selection and execution (skipped without an API key).
 
-The broader, repeated evaluation with an LLM judge is ``examples/llm``.
+The key comes from `matsimpy-ai config` or DEEPSEEK_API_KEY.  The broader, repeated
+evaluation with an LLM judge is ``examples/llm``.
 """
 
-import os
+from __future__ import annotations
 
 import pytest
 
 from examples.llm.harness import build_agent
 from matsimpy import io
+from matsimpy.ai.settings import ProviderSettings
 
 pytestmark = [
     pytest.mark.requires_llm,
-    pytest.mark.skipif(not os.getenv("DEEPSEEK_API_KEY"), reason="DEEPSEEK_API_KEY is required"),
+    pytest.mark.skipif(not ProviderSettings.load().api_key, reason="a DeepSeek API key is required"),
 ]
 
 

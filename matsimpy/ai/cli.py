@@ -47,7 +47,8 @@ def main(
     ctx: typer.Context,
     workspace: Optional[str] = WORKSPACE,
     model: Optional[str] = typer.Option(None, "--model", "-m", help=f"Model (default {DEFAULT_MODEL})."),
-    api_key: Optional[str] = typer.Option(None, "--api-key", "-k", help="API key (default $DEEPSEEK_API_KEY)."),
+    api_key: Optional[str] = typer.Option(None, "--api-key", "-k",
+                                          help="API key (default $DEEPSEEK_API_KEY, else config.yaml)."),
     base_url: Optional[str] = typer.Option(None, "--base-url", "-b", help="OpenAI-compatible API base URL."),
     command: Optional[str] = typer.Option(None, "--command", "-c", help="Run one request and exit."),
     resume: Optional[str] = typer.Option(None, "--resume", "-r",
@@ -66,6 +67,7 @@ def main(
         matsimpy-ai -r last -c "now make a 2x2x2 supercell and save it"
         matsimpy-ai -w ~/project --resume 20261112-101500-ab12
         matsimpy-ai doctor
+        matsimpy-ai config --ask
         matsimpy-ai mcp serve
     """
     if ctx.invoked_subcommand is not None:
@@ -116,6 +118,82 @@ def doctor_command(
     typer.echo(render_diagnostics(diagnostics))
     if any(item.status == "fail" for item in diagnostics):
         raise typer.Exit(1)
+
+
+@app.command("config")
+def config_command(
+    api_key: Optional[str] = typer.Option(None, "--api-key", help="Store this provider API key."),
+    ask: bool = typer.Option(False, "--ask", help="Ask for the API key instead (hidden input)."),
+    unset_api_key: bool = typer.Option(False, "--unset-api-key", help="Remove the stored API key."),
+    model: Optional[str] = typer.Option(None, "--model", help="Default model (same as -m)."),
+    base_url: Optional[str] = typer.Option(None, "--base-url", help="Default OpenAI-compatible API root (same as -b)."),
+    effort: Optional[str] = typer.Option(None, "--effort",
+                                         help=f"Default reasoning effort: {', '.join(EFFORTS)} (same as -e)."),
+) -> None:
+    """Show or change the provider settings in ~/.matsimpy/config.yaml.
+
+    Without options it prints the settings the agent would use and where each one comes
+    from.  A stored setting wins over its environment variable; -k, -m, -b and -e still
+    win over both.  The file is written with mode 600.
+
+    \b
+    Examples:
+        matsimpy-ai config                        # what the agent uses, and from where
+        matsimpy-ai config --ask                  # store the API key, typed unseen
+        matsimpy-ai config --api-key sk-...
+        matsimpy-ai config --model deepseek-flash --effort low
+        matsimpy-ai config --unset-api-key        # use $DEEPSEEK_API_KEY again
+    """
+    from ..config import ConfigManager
+
+    if sum([api_key is not None, ask, unset_api_key]) > 1:
+        raise typer.BadParameter("give only one of --api-key, --ask and --unset-api-key")
+    if api_key is not None and not api_key.strip():
+        raise typer.BadParameter("--api-key needs a key")
+    if effort is not None and effort not in EFFORTS:
+        raise typer.BadParameter(f"--effort must be one of {', '.join(EFFORTS)}, got {effort!r}")
+    if ask:
+        api_key = typer.prompt("Provider API key", hide_input=True, confirmation_prompt=True)
+
+    changes: dict[str, object] = {}
+    if unset_api_key:
+        changes["api_key"] = None
+    elif api_key is not None:
+        changes["api_key"] = api_key.strip()
+    for name, value in (("model", model), ("base_url", base_url), ("reasoning_effort", effort)):
+        if value is not None:
+            changes[name] = value
+    if changes:
+        config = ConfigManager()
+        for name, value in changes.items():
+            config.set(f"ai.provider.{name}", value)
+        config.save()
+        typer.echo(f"Saved {', '.join(f'ai.provider.{name}' for name in changes)} in {config.get_config_file()}.")
+    typer.echo(_render_settings())
+
+
+def _render_settings() -> str:
+    """The effective provider settings, the key masked, each with its source."""
+    from .provider import DEFAULT_BASE_URL, DEFAULT_MODEL
+    from .settings import ProviderSettings
+
+    settings = ProviderSettings.load()
+
+    def mask(secret: Optional[str]) -> str:
+        if not secret:
+            return "(not set)"
+        return f"...{secret[-4:]}" if len(secret) > 8 else "..."
+
+    rows = [
+        ("api_key", mask(settings.api_key), settings.sources.get("api_key", "default")),
+        ("model", settings.model or DEFAULT_MODEL, settings.sources.get("model", "default")),
+        ("base_url", settings.base_url or DEFAULT_BASE_URL, settings.sources.get("base_url", "default")),
+        ("reasoning_effort", settings.reasoning_effort or "(the server's)",
+         settings.sources.get("reasoning_effort", "default")),
+    ]
+    lines = ["Effective provider settings:", *(
+        f"  ai.provider.{name:<18} {value:<32} ({source})" for name, value, source in rows)]
+    return "\n".join(lines)
 
 
 # skills --------------------------------------------------------------------

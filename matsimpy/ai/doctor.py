@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .mcp import USER_CONFIG, MCPClient, load_config
 from .provider import DEFAULT_BASE_URL
+from .settings import ProviderSettings
 from .skills import SkillLibrary
 from .tools import ToolCatalog
 
@@ -39,6 +40,7 @@ class Doctor:
         *,
         workspace: str | Path | None = None,
         environ: Mapping[str, str] | None = None,
+        provider_settings: ProviderSettings | None = None,
         mcp_config: Sequence[str | Path] | None = None,
         skills: SkillLibrary | None = None,
         tool_modules: Sequence[str] = (),
@@ -46,10 +48,18 @@ class Doctor:
     ) -> None:
         self.workspace = Path(workspace).expanduser() if workspace else Path.cwd()
         self.environ = os.environ if environ is None else environ
+        self._provider_settings = provider_settings
         self.mcp_config = list(mcp_config) if mcp_config is not None else [USER_CONFIG, self.workspace / "mcp.json"]
         self.skills = skills or SkillLibrary(self.workspace)
         self.tool_modules = tuple(tool_modules)
         self.network_probe = network_probe or self._probe_provider
+
+    @property
+    def provider_settings(self) -> ProviderSettings:
+        """The provider settings: ``config.yaml``, else the environment, else the defaults."""
+        if self._provider_settings is None:
+            self._provider_settings = ProviderSettings.load(environ=self.environ)
+        return self._provider_settings
 
     def run(self, network: bool = False) -> list[Diagnostic]:
         results = [
@@ -66,10 +76,11 @@ class Doctor:
         return results
 
     def _api_key(self) -> Diagnostic:
-        if self.environ.get("DEEPSEEK_API_KEY"):
-            return Diagnostic("provider-api-key", "pass", "DEEPSEEK_API_KEY is set")
-        return Diagnostic("provider-api-key", "warn", "DEEPSEEK_API_KEY is not set",
-                          "Set it before running the agent.")
+        if self.provider_settings.api_key:
+            return Diagnostic("provider-api-key", "pass",
+                              f"API key from {self.provider_settings.sources.get('api_key', 'the environment')}")
+        return Diagnostic("provider-api-key", "warn", "no provider API key",
+                          "Set DEEPSEEK_API_KEY, or store one with 'matsimpy-ai config --ask'.")
 
     @staticmethod
     def _writable(code: str, path: Path) -> Diagnostic:
@@ -135,7 +146,7 @@ class Doctor:
         return Diagnostic(code, "warn", f"{module} not installed", action)
 
     def _network(self) -> Diagnostic:
-        if not self.environ.get("DEEPSEEK_API_KEY"):
+        if not self.provider_settings.api_key:
             return Diagnostic("provider-network", "warn", "not checked: no API key")
         try:
             self.network_probe()
@@ -147,9 +158,9 @@ class Doctor:
     def _probe_provider(self) -> None:
         import requests
 
-        base_url = self.environ.get("MATSIMPY_AI_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
+        base_url = (self.provider_settings.base_url or DEFAULT_BASE_URL).rstrip("/")
         response = requests.get(f"{base_url}/models",
-                                headers={"Authorization": f"Bearer {self.environ['DEEPSEEK_API_KEY']}"}, timeout=10)
+                                headers={"Authorization": f"Bearer {self.provider_settings.api_key}"}, timeout=10)
         response.raise_for_status()
 
 

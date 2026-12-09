@@ -14,10 +14,11 @@ otherwise), so :class:`ChatMessage` keeps it and sessions save it.
 from __future__ import annotations
 
 import json
-import os
 import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+
+from .settings import ProviderSettings
 
 __all__ = [
     "ChatMessage",
@@ -123,13 +124,16 @@ class DeepSeekProvider:
     """Client for DeepSeek or another OpenAI-compatible chat-completions API.
 
     Args:
-        api_key: Default ``$DEEPSEEK_API_KEY``.
-        model: Default ``$MATSIMPY_AI_MODEL``, else :data:`DEFAULT_MODEL`.
+        api_key: Default ``ai.provider.api_key`` of ``~/.matsimpy/config.yaml``, else
+            ``$DEEPSEEK_API_KEY`` (see :class:`~matsimpy.ai.settings.ProviderSettings`).
+        model: Default ``ai.provider.model``, else ``$MATSIMPY_AI_MODEL``, else
+            :data:`DEFAULT_MODEL`.
         base_url: API root; ``/chat/completions`` is appended, as in the OpenAI SDK
-            (so an OpenAI-style root ends in ``/v1``).  Default ``$MATSIMPY_AI_BASE_URL``,
-            else :data:`DEFAULT_BASE_URL`.
-        reasoning_effort: One of :data:`EFFORTS`; default ``$MATSIMPY_AI_EFFORT``, else the
-            server default.  Lower effort answers faster.
+            (so an OpenAI-style root ends in ``/v1``).  Default ``ai.provider.base_url``,
+            else ``$MATSIMPY_AI_BASE_URL``, else :data:`DEFAULT_BASE_URL`.
+        reasoning_effort: One of :data:`EFFORTS`; default ``ai.provider.reasoning_effort``,
+            else ``$MATSIMPY_AI_EFFORT``, else the server default.  Lower effort answers
+            faster.
         request_timeout: Seconds to wait for one reply.
         max_retries: Retries after a connection error, a timeout, 429 or a 5xx reply.
     """
@@ -144,12 +148,16 @@ class DeepSeekProvider:
         request_timeout: float = 300,
         max_retries: int = 3,
     ) -> None:
-        self.api_key = api_key or os.getenv("DEEPSEEK_API_KEY")
+        settings = ProviderSettings.load()
+        self.api_key = api_key or settings.api_key
         if not self.api_key:
-            raise ValueError("DeepSeek API key required: set DEEPSEEK_API_KEY or pass api_key")
-        self.model = model or os.getenv("MATSIMPY_AI_MODEL") or DEFAULT_MODEL
-        self.base_url = (base_url or os.getenv("MATSIMPY_AI_BASE_URL") or DEFAULT_BASE_URL).rstrip("/")
-        effort = reasoning_effort or os.getenv("MATSIMPY_AI_EFFORT") or None
+            raise ValueError(
+                "DeepSeek API key required: set DEEPSEEK_API_KEY, store it with "
+                "'matsimpy-ai config --api-key ...', or pass api_key"
+            )
+        self.model = model or settings.model or DEFAULT_MODEL
+        self.base_url = (base_url or settings.base_url or DEFAULT_BASE_URL).rstrip("/")
+        effort = reasoning_effort or settings.reasoning_effort or None
         if effort is not None and effort not in EFFORTS:
             raise ValueError(f"reasoning_effort must be one of {', '.join(EFFORTS)}, got {effort!r}")
         self.reasoning_effort = effort

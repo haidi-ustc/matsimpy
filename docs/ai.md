@@ -25,14 +25,34 @@ matsimpy/ai/repl.py, terminal.py, cli.py, doctor.py   the matsimpy-ai command
 
 ```bash
 pip install -e .[ai]
-export DEEPSEEK_API_KEY=sk-...
+matsimpy-ai config --ask                      # store the API key (hidden input)
 matsimpy-ai                                   # interactive; /help lists the commands
 matsimpy-ai -c "build rocksalt NaCl with a=5.64 A and save nacl.cif"
 matsimpy-ai -r last -c "make a 2x2x2 supercell and save it"   # continue the newest session
 matsimpy-ai -w ~/project -r 20261112-101500-ab12   # resume a session of that workspace
 matsimpy-ai -m deepseek-flash -e low -c "..."      # faster model, less reasoning
+matsimpy-ai config                            # the settings and where each comes from
 matsimpy-ai doctor [--network]                # check key, workspace, tools, skills, MCP
 ```
+
+**Provider settings.** The API key, model, base URL and reasoning effort are read from
+the first source that has each one: the command line (`-k`, `-m`, `-b`, `-e`), then
+`ai.provider` in `~/.matsimpy/config.yaml`, then `$DEEPSEEK_API_KEY`,
+`$MATSIMPY_AI_MODEL`, `$MATSIMPY_AI_BASE_URL` and `$MATSIMPY_AI_EFFORT`. `matsimpy-ai
+config` writes the file settings and shows the effective values, the key masked:
+
+```yaml
+ai:
+  provider:
+    api_key: sk-...          # matsimpy-ai config --ask
+    model: deepseek-flash    # matsimpy-ai config --model ...
+    base_url: null           # matsimpy-ai config --base-url ...
+    reasoning_effort: low    # matsimpy-ai config --effort ...
+```
+
+The file wins over the environment, so a stored key is used in every shell;
+`matsimpy-ai config --unset-api-key` removes it and hands the choice back to
+`$DEEPSEEK_API_KEY`. The file is written with mode 600, because it can hold the key.
 
 Answers are Markdown. On a terminal they are rendered (headings, tables, lists, code)
 with rich. When the output is piped, or with `--raw`, the Markdown source is printed.
@@ -74,8 +94,8 @@ for *loaded* tools: a few common ones plus the meta-tools `search_tools`,
 keeps requests small with ~80 tools while every tool stays reachable.
 
 **Web, documents and images.** Four tools use DeepSeek's tool APIs with the same
-`DEEPSEEK_API_KEY` (DeepSeek bills them separately: search and fetch per request, OCR
-per page, vision per token):
+provider key, from `config.yaml` or `DEEPSEEK_API_KEY` (DeepSeek bills them separately:
+search and fetch per request, OCR per page, vision per token):
 
 | Tool | API | Does |
 |---|---|---|
@@ -293,7 +313,7 @@ skipped when the SDK is not installed.
 
 ```bash
 pytest tests/ai -q -p no:xdist                 # offline: a scripted model replaces the LLM
-pytest tests/ai/test_live_llm.py -m requires_llm   # live checks, need DEEPSEEK_API_KEY
+pytest tests/ai/test_live_llm.py -m requires_llm   # live checks, need a stored API key
 python -m examples.llm.run_all                  # live corpus with an LLM judge, see examples/llm/README.md
 ```
 

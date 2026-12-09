@@ -27,6 +27,7 @@ from typing import Any
 
 from ..utils.tooling import tool
 from .provider import DEFAULT_BASE_URL, post_with_retries
+from .settings import ProviderSettings
 from .tools import ToolContext, ToolError
 
 __all__ = ["describe_image", "fetch_url", "ocr_document", "web_search"]
@@ -42,9 +43,10 @@ _TAG = re.compile(r"<｜/?[a-z_]+｜>")
 
 
 def _api_key() -> str:
-    key = os.getenv("DEEPSEEK_API_KEY")
+    key = ProviderSettings.load().api_key
     if not key:
-        raise ToolError("this tool needs a DeepSeek API key: set DEEPSEEK_API_KEY")
+        raise ToolError("this tool needs a DeepSeek API key: set DEEPSEEK_API_KEY "
+                        "or store one with 'matsimpy-ai config --api-key ...'")
     return key
 
 

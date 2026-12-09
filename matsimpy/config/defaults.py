@@ -75,6 +75,18 @@ def get_default_config() -> Dict[str, Any]:
             "default_store_type": "json",  # 'json' or 'memory'
             "auto_save": True,
         },
+        "ai": {
+            "provider": {
+                # Fallbacks of the environment variables of the same name, read by
+                # matsimpy.ai.provider.Environment wins: DEEPSEEK_API_KEY,
+                # MATSIMPY_AI_MODEL, MATSIMPY_AI_BASE_URL, MATSIMPY_AI_EFFORT.
+                # `matsimpy-ai config` writes this section (config.yaml is mode 600).
+                "api_key": None,
+                "model": None,
+                "base_url": None,
+                "reasoning_effort": None,
+            },
+        },
     }
 
 
