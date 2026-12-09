@@ -3,6 +3,13 @@
 ## Unreleased
 
 ### Added
+- `matsimpy.visualize`, a simple web viewer for `Crystal` and `Molecule`. `view(structure)`
+  displays it in a Jupyter notebook (like ASE's `view(atoms, viewer="x3d")`),
+  `to_html` / `write_html(structure, path)` give a single self-contained HTML page, and
+  `scene(structure)` returns the data both draw. Ball-and-stick with Jmol colours, bonds
+  by covalent radius (Cordero 2008) including periodic images, the unit cell, optional
+  element labels, rotate and zoom, and a 2D fallback without WebGL. three.js r147 (MIT)
+  is bundled as package data, so the view works offline; no new dependency.
 - `matsimpy-ai config` shows the agent's provider settings and where each one comes from,
   and stores them in `ai.provider` of `~/.matsimpy/config.yaml`:
   `--api-key sk-...` or `--ask` (hidden input) sets the key, `--unset-api-key` removes

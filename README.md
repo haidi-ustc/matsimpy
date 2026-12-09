@@ -27,6 +27,7 @@
 - 🔁 **Transformations** (5 categories, 26 functions) — `translate`, `rotate`, `apply_strain`, `make_supercell`, `substitute`, `move_atoms`, `scale_lattice`, etc. via `TransformationRegistry` with `TransformationSpec` metadata, and `TransformationPlan` for reproducible pipelines
 - 🔬 **Analysis** (6 modules) — `BondAnalyzer` (bonds/angles/dihedrals/orders), `StructureAnalyzer` (COM/inertia/density), `TopologyAnalyzer` (connectivity/rings/paths), graph/neighbor functions, `AtomSelection` (9 selectors)
 - 💾 **IO** (9 formats) — VASP/CIF/XYZ/PDB/XSF/MOL/JSON/ASE, auto-detected through a table-driven `FormatRegistry`; `read()`/`write()`, third-party conversion and LaTeX table helpers
+- 👁️ **Viewer** — `matsimpy.visualize.view(structure)` shows a Crystal or Molecule in a Jupyter notebook and `write_html(structure, path)` writes a self-contained page that opens offline: ball-and-stick, element colours, covalent-radius bonds, the unit cell, optional labels
 - 🔷 **Symmetry** — space groups, conventional/primitive cells, high-symmetry k-paths for 3D and 2D (layer) crystals, and AFLOW-style prototype identifiers (`AB_cF8_225_a_b`) with a `PrototypeDatabase`
 - 🗄️ **Storage** — `DataStorage` with `MemoryBackend` (testing) and `MaggmaBackend` (persistent), content-addressed sha256 IDs and the `DocumentEnvelope` schema
 - 🧩 **Extensibility** — plugin entry points for registries, including IO formats
@@ -411,6 +412,25 @@ write_XYZ(molecule, 'molecule.xyz')
 molecule = read_XYZ('molecule.xyz')
 ```
 
+### Viewing structures
+
+`matsimpy.visualize` draws a Crystal or Molecule in a browser: ball-and-stick with
+element colours, bonds by covalent radius (through periodic boundaries for a crystal),
+the unit cell and optional element labels. Drag to rotate, scroll to zoom. three.js is
+bundled, so no network is needed; without WebGL the page falls back to a 2D view.
+
+```python
+from matsimpy import Crystal, Lattice, Molecule
+from matsimpy.visualize import scene, view, write_html
+
+crystal = Crystal(['Na', 'Cl'], [[0, 0, 0], [0.5, 0.5, 0.5]], Lattice.cubic(5.64))
+water = Molecule(['O', 'H', 'H'], [[0, 0, 0], [0.96, 0, 0], [-0.24, 0.93, 0]])
+
+view(crystal)                                # in Jupyter: the last expression of a cell shows the viewer
+write_html(water, 'water.html', labels=True)  # a single file that opens in any browser
+print(scene(water)['bonds'])                  # [[0, 1, 0, 0, 0], [0, 2, 0, 0, 0]]
+```
+
 ### Calculators
 
 ```python
@@ -708,6 +728,7 @@ matsimpy/
 │
 ├── calculator/        # Energy/force calculators
 ├── config/            # Global configuration (ConfigManager)
+├── visualize/         # Web viewer: view (Jupyter), to_html / write_html, scene; bundled three.js
 ├── symmetry/          # Space groups, k-paths (3D and 2D), prototype identifiers (spglib)
 ├── ai/                # Optional LLM agent: tools, Skills, MCP, REPL (docs/ai.md)
 ├── exceptions.py      # MatSimPyError, FormatError, StructureTypeError, etc.
