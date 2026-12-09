@@ -42,7 +42,7 @@ def test_crystal_bonds_cross_periodic_boundaries_once_each(li2o):
     data = scene(li2o)
     species = li2o.species
     assert len(data["bonds"]) == 64 * 4
-    assert {(species[i], species[j]) for i, j, *_ in data["bonds"]} == {("Li", "O"), ("O", "Li")}
+    assert {(species[i], species[j]) for i, j, *_ in data["bonds"]} == {("Li", "O")}
     counts = np.bincount([k for i, j, *_ in data["bonds"] for k in (i, j)], minlength=96)
     assert set(counts[:64]) == {4} and set(counts[64:]) == {8}
     np.testing.assert_allclose(_bond_lengths(data), 9.1608989642998289 / 2 * np.sqrt(3) / 4, atol=1e-9)
