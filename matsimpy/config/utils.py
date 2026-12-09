@@ -15,6 +15,7 @@ __all__ = [
     "set_nested_value",
     "merge_configs",
     "load_env_overrides",
+    "missing_default_keys",
 ]
 
 
@@ -39,6 +40,32 @@ def merge_configs(
         else:
             result[key] = value
     return result
+
+
+def missing_default_keys(
+    user_config: Dict[str, Any], default_config: Dict[str, Any], prefix: str = ""
+) -> list[str]:
+    """The dotted paths of the default settings that ``user_config`` does not contain.
+
+    A setting whose value is present (even if it differs from the default) is not
+    missing; a section the file overrides with a non-dict is not descended into.
+
+    Args:
+        user_config: Configuration read from the file (may be partial)
+        default_config: Complete default configuration
+        prefix: Path prefix of the recursion
+
+    Returns:
+        list: Dotted key paths such as ``ai.provider.model``, in default order
+    """
+    missing = []
+    for key, value in default_config.items():
+        path = f"{prefix}{key}"
+        if key not in user_config:
+            missing.append(path)
+        elif isinstance(value, dict) and isinstance(user_config[key], dict):
+            missing.extend(missing_default_keys(user_config[key], value, f"{path}."))
+    return missing
 
 
 def load_env_overrides(prefix: str = "MATSIMPY") -> Dict[str, Any]:

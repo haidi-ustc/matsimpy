@@ -39,20 +39,22 @@ matsimpy-ai doctor [--network]                # check key, workspace, tools, ski
 the first source that has each one: the command line (`-k`, `-m`, `-b`, `-e`), then
 `ai.provider` in `~/.matsimpy/config.yaml`, then `$DEEPSEEK_API_KEY`,
 `$MATSIMPY_AI_MODEL`, `$MATSIMPY_AI_BASE_URL` and `$MATSIMPY_AI_EFFORT`. `matsimpy-ai
-config` writes the file settings and shows the effective values, the key masked:
+config` writes the file settings and shows the effective values, the key masked. A new
+or upgraded installation writes the section with these defaults, so every value can be
+seen and edited in one place:
 
 ```yaml
 ai:
   provider:
-    api_key: sk-...          # matsimpy-ai config --ask
+    api_key: null            # matsimpy-ai config --ask
     model: deepseek-flash    # matsimpy-ai config --model ...
-    base_url: null           # matsimpy-ai config --base-url ...
-    reasoning_effort: low    # matsimpy-ai config --effort ...
+    base_url: https://api.deepseek.com   # matsimpy-ai config --base-url ...
+    reasoning_effort: high   # matsimpy-ai config --effort ...
 ```
 
-The file wins over the environment, so a stored key is used in every shell;
-`matsimpy-ai config --unset-api-key` removes it and hands the choice back to
-`$DEEPSEEK_API_KEY`. The file is written with mode 600, because it can hold the key.
+A value in the file wins over its environment variable, so set a key to `null` (or remove
+it) to let the variable supply it; `matsimpy-ai config --unset-api-key` does that for the
+API key. The file is written with mode 600, because it can hold the key.
 
 Answers are Markdown. On a terminal they are rendered (headings, tables, lists, code)
 with rich. When the output is piped, or with `--raw`, the Markdown source is printed.
@@ -65,11 +67,12 @@ names another one, so `matsimpy-ai -c "... save nacl.cif"` writes `./nacl.cif`.
 Sessions belong to their workspace: resume them from the same directory or with the
 same `-w`.
 
-**Model.** `-m` / `$MATSIMPY_AI_MODEL` picks the model: `deepseek-v4-pro` (default,
-most accurate with tools) or `deepseek-flash` (faster, cheaper). `-e` /
-`$MATSIMPY_AI_EFFORT` sets the reasoning effort: `low`, `high`, `max`, or `off` for
-no thinking; by default the server's (high). The model's reasoning is kept in the
-session and sent back with later requests, as DeepSeek requires for tool use.
+**Model.** `-m` / `ai.provider.model` picks the model: `deepseek-flash` (fast and cheap,
+the shipped default) or `deepseek-v4-pro` (most accurate with tools). `-e` /
+`ai.provider.reasoning_effort` sets the reasoning effort: `off` for no thinking, `low`,
+`high` (the shipped default) or `max`. `$MATSIMPY_AI_MODEL` and `$MATSIMPY_AI_EFFORT`
+supply the model and the effort when the file key is `null`. The model's reasoning is
+kept in the session and sent back with later requests, as DeepSeek requires for tool use.
 Connection errors, timeouts, 429 and 5xx replies are retried three times with backoff.
 
 ```python

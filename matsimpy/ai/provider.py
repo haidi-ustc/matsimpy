@@ -18,6 +18,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from ..config import get_default_config
 from .settings import ProviderSettings
 
 __all__ = [
@@ -39,8 +40,9 @@ MODELS = {
 EFFORTS = ("off", "low", "high", "max")
 """Reasoning effort: ``off`` turns thinking off; ``None`` keeps the server default (high)."""
 RETRY_STATUS = frozenset({429, 500, 502, 503, 504})
-DEFAULT_MODEL = "deepseek-v4-pro"
-DEFAULT_BASE_URL = "https://api.deepseek.com"
+# The shipped defaults of ai.provider; `matsimpy-ai config` writes them to config.yaml
+DEFAULT_MODEL = get_default_config()["ai"]["provider"]["model"]
+DEFAULT_BASE_URL = get_default_config()["ai"]["provider"]["base_url"]
 
 
 @dataclass

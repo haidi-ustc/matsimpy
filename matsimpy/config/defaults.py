@@ -77,14 +77,15 @@ def get_default_config() -> Dict[str, Any]:
         },
         "ai": {
             "provider": {
-                # Fallbacks of the environment variables of the same name, read by
-                # matsimpy.ai.provider.Environment wins: DEEPSEEK_API_KEY,
-                # MATSIMPY_AI_MODEL, MATSIMPY_AI_BASE_URL, MATSIMPY_AI_EFFORT.
-                # `matsimpy-ai config` writes this section (config.yaml is mode 600).
+                # Read by matsimpy.ai.provider.  A value here wins over the
+                # environment variable of the same name; set a key to null to let
+                # $DEEPSEEK_API_KEY / $MATSIMPY_AI_MODEL / $MATSIMPY_AI_BASE_URL /
+                # $MATSIMPY_AI_EFFORT win.  `matsimpy-ai config` writes this
+                # section (config.yaml is mode 600).
                 "api_key": None,
-                "model": None,
-                "base_url": None,
-                "reasoning_effort": None,
+                "model": "deepseek-flash",
+                "base_url": "https://api.deepseek.com",
+                "reasoning_effort": "high",
             },
         },
     }

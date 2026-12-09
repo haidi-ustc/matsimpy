@@ -10,7 +10,16 @@ import pytest
 
 from matsimpy.ai.agent import Agent
 from matsimpy.ai.doctor import Doctor, render_diagnostics
-from matsimpy.ai.provider import ChatMessage, DeepSeekProvider, ToolCall, parse_chat_completion
+from matsimpy.ai.provider import (
+    DEFAULT_BASE_URL,
+    DEFAULT_MODEL,
+    EFFORTS,
+    MODELS,
+    ChatMessage,
+    DeepSeekProvider,
+    ToolCall,
+    parse_chat_completion,
+)
 from matsimpy.ai.repl import ReplController
 from matsimpy.ai.skills import PACKAGED_SKILLS, SkillLibrary
 from matsimpy.ai.terminal import PlainTerminal, format_event, markdown_printer
@@ -82,7 +91,7 @@ def test_deepseek_provider_request(post, monkeypatch):
     assert provider.chat([ChatMessage.user("hello")], TOOLS).message.content == "hi"
     assert sent[0]["url"] == "https://example.org/v1/chat/completions"
     assert sent[0]["payload"]["model"] == "deepseek-flash" and sent[0]["payload"]["tool_choice"] == "auto"
-    assert "reasoning_effort" not in sent[0]["payload"] and "thinking" not in sent[0]["payload"]
+    assert sent[0]["payload"]["reasoning_effort"] == "high"  # the shipped default
     assert sent[0]["headers"]["Authorization"] == "Bearer key"
 
 
@@ -117,6 +126,25 @@ def test_provider_settings_come_from_config_yaml_before_the_environment(monkeypa
     assert DeepSeekProvider().reasoning_effort == "max"
 
 
+def test_the_default_model_is_deepseek_flash(monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Windows
+    monkeypatch.delenv("MATSIMPY_AI_MODEL", raising=False)
+    provider = DeepSeekProvider("key")
+    assert (provider.model, provider.base_url) == ("deepseek-flash", "https://api.deepseek.com")
+    assert provider.reasoning_effort == "high"
+
+
+def test_the_shipped_provider_defaults_are_offered():
+    """config.yaml carries the defaults the provider documents; keep the two in step."""
+    from matsimpy.config import get_default_config
+
+    shipped = get_default_config()["ai"]["provider"]
+    assert (shipped["model"], shipped["base_url"]) == (DEFAULT_MODEL, DEFAULT_BASE_URL)
+    assert shipped["model"] in MODELS and shipped["reasoning_effort"] in EFFORTS
+    assert shipped["api_key"] is None
+
+
 @pytest.mark.parametrize("effort, fields", [
     ("low", {"reasoning_effort": "low"}),
     ("max", {"reasoning_effort": "max"}),
@@ -127,6 +155,20 @@ def test_deepseek_provider_reasoning_effort(effort, fields):
     assert {key: payload[key] for key in fields} == fields
     with pytest.raises(ValueError, match="reasoning_effort"):
         DeepSeekProvider("key", reasoning_effort="medium")
+
+
+def test_a_null_effort_sends_no_effort_field(monkeypatch, tmp_path):
+    """A null setting hands the choice to the environment, and None sends no field."""
+    from matsimpy.config import ConfigManager
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))  # Windows
+    monkeypatch.delenv("MATSIMPY_AI_EFFORT", raising=False)
+    config = ConfigManager()
+    config.set("ai.provider.reasoning_effort", None)
+    config.save()
+    payload = DeepSeekProvider("key").payload([ChatMessage.user("hi")])
+    assert "reasoning_effort" not in payload and "thinking" not in payload
 
 
 def test_deepseek_provider_retries_transient_failures(post):

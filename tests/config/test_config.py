@@ -87,6 +87,39 @@ def test_the_created_config_file_is_owner_only(tmp_path):
     assert stat.S_IMODE((config_dir / "config.yaml").stat().st_mode) == 0o600
 
 
+def test_an_older_config_file_gains_the_settings_added_later(tmp_path):
+    """0.12 has no ai.provider: loading such a file writes the new section out."""
+    config_dir = tmp_path / ".matsimpy"
+    config_dir.mkdir()
+    (config_dir / "config.yaml").write_text("calculator:\n  mattersim:\n    default_device: cuda\n")
+    ConfigManager(config_dir=config_dir)
+    saved = _saved(config_dir)
+    assert saved["calculator"]["mattersim"]["default_device"] == "cuda"
+    assert saved["ai"]["provider"] == {"api_key": None, "model": "deepseek-flash",
+                                       "base_url": "https://api.deepseek.com",
+                                       "reasoning_effort": "high"}
+
+
+def test_a_complete_config_file_is_left_alone(tmp_path):
+    """Only the keys a newer version added cause a write; comments survive otherwise."""
+    config_dir = tmp_path / ".matsimpy"
+    ConfigManager(config_dir=config_dir)
+    commented = "# keep me\n" + (config_dir / "config.yaml").read_text()
+    (config_dir / "config.yaml").write_text(commented)
+    ConfigManager(config_dir=config_dir)
+    assert (config_dir / "config.yaml").read_text() == commented
+
+
+def test_a_broken_config_file_is_not_rewritten(tmp_path):
+    config_dir = tmp_path / ".matsimpy"
+    config_dir.mkdir()
+    (config_dir / "config.yaml").write_text("the: [unclosed\n")
+    with pytest.warns(UserWarning, match="Failed to load config file"):
+        config = ConfigManager(config_dir=config_dir)
+    assert config.get("calculator.mattersim.default_device") == "cpu"
+    assert (config_dir / "config.yaml").read_text() == "the: [unclosed\n"
+
+
 def test_save_tightens_a_world_readable_config_file(tmp_path):
     config_dir = tmp_path / ".matsimpy"
     config_dir.mkdir()

@@ -65,11 +65,14 @@ class ProviderSettings:
             environ: Environment to read when the file has no value; default
                 ``os.environ``.  Pass ``{}`` to ignore the environment.
             config_dir: Directory holding ``config.yaml``; default ``~/.matsimpy``.
-                Nothing is created when the file is absent.
+                A missing file is created, and one written before a setting existed is
+                completed with the shipped default, so the file stays a full record.
         """
         environ = os.environ if environ is None else environ
         directory = Path(config_dir) if config_dir is not None else None
-        config = ConfigManager(config_dir=directory, auto_create=False)
+        # auto_create also writes the keys a newer version added, so the file always
+        # documents the settings this class reads (0.12 has no ai.provider).
+        config = ConfigManager(config_dir=directory)
         values: dict[str, str | None] = {}
         sources: dict[str, str] = {}
         for name in _FIELDS:

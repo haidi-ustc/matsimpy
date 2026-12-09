@@ -12,6 +12,18 @@
   reasoning effort from `config.yaml` when they are not given on the command line.
   Order: argument, then `config.yaml`, then `$DEEPSEEK_API_KEY` / `$MATSIMPY_AI_MODEL` /
   `$MATSIMPY_AI_BASE_URL` / `$MATSIMPY_AI_EFFORT`, then the built-in default.
+- `ai.provider` ships with usable defaults in `config.yaml` (`model: deepseek-flash`,
+  `base_url: https://api.deepseek.com`, `reasoning_effort: high`, `api_key: null`), so
+  every setting is visible and editable in one place. Set a key to `null` to let its
+  environment variable win.
+- `ConfigManager` adds the settings a newer version introduced to an existing
+  `config.yaml` on the next load (0.12 left `ai` out), keeping the user's values. A file
+  that fails to parse is warned about and left untouched.
+
+### Changed
+- The default model is `deepseek-flash` (it was `deepseek-v4-pro`): faster and cheaper,
+  which suits the short tool-driving turns; `-m deepseek-v4-pro` or
+  `ai.provider.model` still selects the larger model.
 
 ### Security
 - `ConfigManager` writes `config.yaml` with mode 600 (it can hold a provider API key) and

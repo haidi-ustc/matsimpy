@@ -16,6 +16,7 @@ from .utils import (
     set_nested_value,
     merge_configs,
     load_env_overrides,
+    missing_default_keys,
 )
 
 
@@ -61,19 +62,25 @@ class ConfigManager:
         Load configuration from file or create default.
 
         Args:
-            auto_create: If True, create config file if it doesn't exist
+            auto_create: If True, create the file when it is missing, and rewrite it
+                when a newer version has added settings it does not contain.
         """
         # Start with defaults
         default_config = get_default_config()
 
         # Load user config if exists
         user_config = {}
+        loaded = False
         if self.config_file.exists():
             try:
                 with open(self.config_file, "r") as f:
                     user_config = yaml.safe_load(f) or {}
+                if not isinstance(user_config, dict):
+                    raise ValueError(f"the top level is {type(user_config).__name__}, not a mapping")
+                loaded = True
             except Exception as e:
-                # If loading fails, warn but continue with defaults
+                # If loading fails, warn but continue with defaults.  The file is not
+                # rewritten, so a syntax error never loses the user's settings.
                 import warnings
 
                 warnings.warn(
@@ -90,6 +97,10 @@ class ConfigManager:
 
         # Save merged config if file doesn't exist and auto_create is True
         if auto_create and not self.config_file.exists():
+            self._save_config()
+        elif auto_create and loaded and missing_default_keys(user_config, default_config):
+            # A newer version added settings (0.12 has no ai.provider): write the
+            # merged configuration so the new keys are visible and editable.
             self._save_config()
 
     def _apply_env_overrides(self) -> None:
