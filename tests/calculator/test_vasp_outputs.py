@@ -102,7 +102,19 @@ def test_volumetric_optional_pymatgen_reference(volumetric_cls_name, fixture, ke
     assert ours.dim == tuple(ref.dim)
     np.testing.assert_allclose(ours.structure.lattice.matrix, ref.structure.lattice.matrix)
     for our_key, ref_key in key_map.items():
-        np.testing.assert_allclose(ours.data[our_key], ref.data[ref_key])
+        np.testing.assert_allclose(ours.data[our_key], ref.data[_oracle_key(ref, our_key, ref_key)])
+
+
+def _oracle_key(volumetric, our_key, ref_key):
+    """The oracle's name for the channel MatSimPy calls ``our_key``.
+
+    pymatgen 2026 renamed the two ELF channels to ``spin_up``/``spin_down``; earlier
+    versions keep the parsed ``total``/``diff`` names, which MatSimPy uses too.
+    """
+    if ref_key in volumetric.data:
+        return ref_key
+    assert our_key in volumetric.data, f"pymatgen has no {ref_key!r} or {our_key!r} in {sorted(volumetric.data)}"
+    return our_key
 
 
 def test_noncollinear_chgcar_native_write_and_read(tmp_path):

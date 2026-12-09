@@ -222,14 +222,15 @@ def fake_server(tmp_path, mode, timeout=10.0) -> MCPServerConfig:
 def test_client_pages_and_answers_server_pings(tmp_path):
     with MCPClient(fake_server(tmp_path, "ok")) as client:
         assert client.protocol_version == "2025-06-18"
-        assert [t["name"] for t in client.list_tools()] == ["a", "b"]
-        for _ in range(50):  # the reply to the server's ping is sent from another thread
+        assert [t["name"] for t in client.list_tools()] == ["a", "b"]  # two pages
+        replies = []
+        for _ in range(50):  # the replies to the server's pings are sent from another thread
             replies = [json.loads(line.removeprefix("got reply ")) for line in client._transport.stderr
                        if line.startswith("got reply ")]
-            if replies:
+            if len(replies) >= 2:  # the fake server pings once per tools/list page
                 break
             time.sleep(0.05)
-        assert replies == [{"jsonrpc": "2.0", "id": 99, "result": {}}]
+        assert replies == [{"jsonrpc": "2.0", "id": 99, "result": {}}] * 2
 
 
 def test_client_timeout_crash_and_bad_version(tmp_path):
@@ -248,6 +249,19 @@ def test_client_timeout_crash_and_bad_version(tmp_path):
 
 
 # --------------------------------------------------------------------------- official SDK
+
+
+def _require_sdk_v2() -> None:
+    """Skip unless the installed MCP SDK has the 2.x API these checks use.
+
+    2.0 renamed ``FastMCP`` to ``mcp.server.mcpserver.MCPServer`` and added
+    ``mcp.Client``; the checks cannot run against the 1.x API, so they skip.
+    """
+    import importlib.util
+
+    pytest.importorskip("mcp")
+    if importlib.util.find_spec("mcp.server.mcpserver") is None:
+        pytest.skip("the MCP SDK is 1.x; these checks use its 2.x API (MCPServer, Client)")
 
 
 SDK_SERVER = textwrap.dedent('''
@@ -275,7 +289,7 @@ SDK_SERVER = textwrap.dedent('''
 
 @pytest.fixture
 def sdk_script(tmp_path):
-    pytest.importorskip("mcp")
+    _require_sdk_v2()
     script = tmp_path / "sdk_server.py"
     script.write_text(SDK_SERVER)
     return script
@@ -320,7 +334,7 @@ def test_our_client_with_an_sdk_streamable_http_server(sdk_script):
 
 def test_sdk_client_with_our_stdio_server(tmp_path):
     """The SDK client probes the 2026 protocol first and falls back to our handshake."""
-    pytest.importorskip("mcp")
+    _require_sdk_v2()
     import anyio
     from mcp import Client, StdioServerParameters
 

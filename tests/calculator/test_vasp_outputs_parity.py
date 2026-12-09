@@ -194,7 +194,13 @@ def test_vasprun_entry_parity():
     assert dict(native.composition.composition) == oracle.composition.as_dict()
     assert native.uncorrected_energy == pytest.approx(oracle.uncorrected_energy)
     assert native.correction == pytest.approx(oracle.correction)
-    assert native.parameters == oracle.parameters
+    # Everything but the run type matches the oracle exactly.  The run type is not
+    # compared: pymatgen's exact ``HFSCREEN == 0.2`` check calls this HFSCREEN = 0.207
+    # HSE06 run "PBEO or other Hybrid Functional", while MatSimPy labels it HSE06
+    # (test_vasp_outputs.py checks that the two real HSE06 fixtures are not mislabelled).
+    assert {key: value for key, value in native.parameters.items() if key != "run_type"} == {
+        key: value for key, value in oracle.parameters.items() if key != "run_type"}
+    assert native.parameters["run_type"] == "HSE06"
     assert native.data == oracle.data
     assert native.entry_id == oracle.entry_id
 

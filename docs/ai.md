@@ -307,7 +307,8 @@ resources, prompts, sampling, OAuth or the stateless `server/discover` probe.
 Clients that send the probe get "method not found" and fall back to
 `initialize`, as the official SDK does. Interoperability with the official `mcp`
 Python SDK is tested in both directions in `tests/ai/test_mcp.py`; those tests are
-skipped when the SDK is not installed.
+skipped when the SDK is not installed or is still 1.x (they use the 2.x API:
+`mcp.server.mcpserver.MCPServer` and `mcp.Client`).
 
 ## Testing
 
