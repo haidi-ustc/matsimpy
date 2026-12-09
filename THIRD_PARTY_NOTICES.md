@@ -57,3 +57,40 @@ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
 CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
+
+## three.js r147 (web viewer)
+
+`matsimpy/visualize/static/vendor/three.min.js` and
+`matsimpy/visualize/static/vendor/OrbitControls.js` are unmodified copies of
+three.js release r147 (`build/three.min.js` and
+`examples/js/controls/OrbitControls.js`), bundled so the structure viewer works
+offline. The license text ships beside them as
+`matsimpy/visualize/static/vendor/THREE-LICENSE.txt`.
+
+The viewer script `matsimpy/visualize/static/viewer.js` is ported from the
+crystview-mini renderer (`viewer3d.js`, `viewer.js`). Its element colours are
+the Jmol colour scheme, and the covalent radii in
+`matsimpy/visualize/scene.py` are from B. Cordero et al., *Dalton Trans.*
+2008, 2832.
+
+The MIT License
+
+Copyright © 2010-2022 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
